@@ -4,6 +4,8 @@ import { pool } from './db.js';
 import { jurnal } from './jurnal.js';
 import statistici from './rute/statistici.js';
 import jurnalRute from './rute/jurnal.js';
+import auth from './rute/auth.js';
+import { cereToken } from './autentificare.js';
 
 const app = express();
 
@@ -48,7 +50,7 @@ app.get('/api/destinatii', async (req, res) => {
   );
 });
 
-app.post('/api/destinatii', async (req, res) => {
+app.post('/api/destinatii', cereToken, async (req, res) => {
   const { oras, tara, zile } = req.body;
 
   if (
@@ -78,7 +80,7 @@ app.post('/api/destinatii', async (req, res) => {
   });
 });
 
-app.patch('/api/destinatii/:id', async (req, res) => {
+app.patch('/api/destinatii/:id', cereToken, async (req, res) => {
   const { id } = req.params;
   const { vizitat } = req.body;
 
@@ -108,6 +110,17 @@ app.patch('/api/destinatii/:id', async (req, res) => {
   });
 });
 
+app.delete('/api/destinatii/:id', cereToken, async (req, res) => {
+  const [rezultat] = await pool.query('DELETE FROM destinatii WHERE id = ?', [req.params.id]);
+
+  if (rezultat.affectedRows === 0) {
+    return res.status(404).json({ eroare: 'Destinația nu există.' });
+  }
+
+  res.status(204).end();
+});
+
+app.use('/api/auth', auth);
 app.use('/api/statistici', statistici);
 app.use('/api/jurnal', jurnalRute);
 
